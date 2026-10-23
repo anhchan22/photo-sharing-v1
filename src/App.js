@@ -1,0 +1,54 @@
+import "./App.css";
+
+import React from "react";
+import { Grid, Paper } from "@mui/material";
+import {
+  BrowserRouter as Router,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+} from "react-router-dom";
+
+import TopBar from "./components/TopBar";
+import UserDetail from "./components/UserDetail";
+import UserList from "./components/UserList";
+import UserPhotos from "./components/UserPhotos";
+
+function AppLayout() {
+  return (
+    <>
+      <TopBar />
+      <div className="main-topbar-buffer" />
+      <Grid container spacing={2}>
+        <Grid item xs={12} sm={3}>
+          <Paper className="main-grid-item">
+            <UserList />
+          </Paper>
+        </Grid>
+        <Grid item xs={12} sm={9}>
+          <Paper className="main-grid-item">
+            <Outlet />
+          </Paper>
+        </Grid>
+      </Grid>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<AppLayout />}>
+          <Route index element={<Navigate to="/users" replace />} />
+          <Route path="users" element={<p>Choose a user from the list.</p>} />
+          <Route path="users/:userId" element={<UserDetail />} />
+          <Route path="photos/:userId" element={<UserPhotos />} />
+        </Route>
+      </Routes>
+    </Router>
+  );
+}
+
+export default App;
