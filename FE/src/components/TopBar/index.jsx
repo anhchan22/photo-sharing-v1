@@ -2,14 +2,13 @@ import React from "react";
 import { AppBar, Toolbar, Typography } from "@mui/material";
 import { useLocation } from "react-router-dom";
 
-import models from "../../modelData/models";
 import "./styles.css";
 
-function TopBar() {
+function TopBar({ users }) {
   const location = useLocation();
   const pathParts = location.pathname.split("/");
   const userId = pathParts[2];
-  const user = userId ? models.userModel(userId) : null;
+  const user = users?.find((item) => item._id === userId);
 
   let pageTitle = "";
   if (user && pathParts[1] === "users") {

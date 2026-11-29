@@ -2,14 +2,14 @@ import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { Typography } from "@mui/material";
 
-import models from "../../modelData/models";
+import { useModel } from "../../lib/fetchModelData";
 
 function UserDetail() {
   const { userId } = useParams();
-  const user = models.userModel(userId);
+  const { data: user, error } = useModel("/user/" + userId);
 
-  if (!user) {
-    return <Typography>User not found.</Typography>;
+  if (error || !user) {
+    return <Typography>{error || "Loading user..."}</Typography>;
   }
 
   return (
