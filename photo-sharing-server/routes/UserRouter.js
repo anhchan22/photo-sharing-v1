@@ -2,9 +2,49 @@ const express = require("express");
 const mongoose = require("mongoose");
 const User = require("../db/userModel");
 const Photo = require("../db/photoModel");
+const verifyToken = require("../middleware/verifyToken");
 const router = express.Router();
 
-router.get("/list", async function (req, res) {
+router.post("/", async function (req, res) {
+  const { login_name, password, first_name, last_name, location, description, occupation } = req.body;
+
+  if (!login_name || !login_name.trim()) {
+    return res.status(400).send("Ten dang nhap khong duoc de trong");
+  }
+  if (!password || !password.trim()) {
+    return res.status(400).send("Mat khau khong duoc de trong");
+  }
+  if (!first_name || !first_name.trim()) {
+    return res.status(400).send("Ten khong duoc de trong");
+  }
+  if (!last_name || !last_name.trim()) {
+    return res.status(400).send("Ho khong duoc de trong");
+  }
+
+  const existingUser = await User.findOne({ login_name: login_name.trim() });
+  if (existingUser) {
+    return res.status(400).send("Ten dang nhap da ton tai");
+  }
+
+  const user = await User.create({
+    login_name: login_name.trim(),
+    password: password,
+    first_name: first_name.trim(),
+    last_name: last_name.trim(),
+    location: location || "",
+    description: description || "",
+    occupation: occupation || "",
+  });
+
+  res.status(201).send({
+    _id: user._id,
+    login_name: user.login_name,
+    first_name: user.first_name,
+    last_name: user.last_name,
+  });
+});
+
+router.get("/list", verifyToken, async function (req, res) {
   const users = await User.find({});
   const result = [];
 
@@ -19,7 +59,7 @@ router.get("/list", async function (req, res) {
   res.json(result);
 });
 
-router.get("/list/counts", async function (req, res) {
+router.get("/list/counts", verifyToken, async function (req, res) {
   const photos = await Photo.find({});
   const photoCounts = {};
   const commentCounts = {};
@@ -37,7 +77,7 @@ router.get("/list/counts", async function (req, res) {
   res.json({ photoCounts, commentCounts });
 });
 
-router.get("/:id/comments", async function (req, res) {
+router.get("/:id/comments", verifyToken, async function (req, res) {
   const id = req.params.id;
   if (!mongoose.isObjectIdOrHexString(id)) {
     return res.status(400).json({ message: "Invalid user ID." });
@@ -67,7 +107,7 @@ router.get("/:id/comments", async function (req, res) {
   res.json(result);
 });
 
-router.get("/:id", async function (req, res) {
+router.get("/:id", verifyToken, async function (req, res) {
   const id = req.params.id;
   if (!mongoose.isObjectIdOrHexString(id)) {
     return res.status(400).json({ message: "Invalid user ID." });

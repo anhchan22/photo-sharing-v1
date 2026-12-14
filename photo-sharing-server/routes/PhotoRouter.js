@@ -2,9 +2,36 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Photo = require("../db/photoModel");
 const User = require("../db/userModel");
+const path = require("path");
+const multer = require("multer");
+const verifyToken = require("../middleware/verifyToken");
 const router = express.Router();
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: path.join(__dirname, "../images"),
+    filename: function (req, file, callback) {
+      const extension = path.extname(file.originalname);
+      callback(null, Date.now() + "-" + req.user._id + extension);
+    },
+  }),
+});
 
-router.get("/:id", async function (req, res) {
+router.post("/new", verifyToken, upload.single("photo"), async function (req, res) {
+  if (!req.file) {
+    return res.status(400).send("Chua chon anh");
+  }
+
+  const photo = await Photo.create({
+    file_name: req.file.filename,
+    date_time: new Date(),
+    user_id: req.user._id,
+    comments: [],
+  });
+
+  res.status(201).send(photo);
+});
+
+router.get("/:id", verifyToken, async function (req, res) {
   const id = req.params.id;
   if (!mongoose.isObjectIdOrHexString(id)) {
     return res.status(400).json({ message: "Invalid user ID." });

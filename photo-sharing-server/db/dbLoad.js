@@ -16,8 +16,11 @@ async function dbLoad() {
 
   const userModels = models.userListModel();
   const mapFakeId2RealId = {};
-  for (const user of userModels) {
+  for (let i = 0; i < userModels.length; i += 1) {
+    const user = userModels[i];
     const savedUser = await User.create({
+      login_name: `user${i + 1}`,
+      password: "password",
       first_name: user.first_name,
       last_name: user.last_name,
       location: user.location,

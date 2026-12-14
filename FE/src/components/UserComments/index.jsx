@@ -1,12 +1,11 @@
 import React from "react";
 import { List, ListItemButton, ListItemText, Typography } from "@mui/material";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
-import { API_URL, useModel } from "../../lib/fetchModelData";
+import { getImageUrl, useModel } from "../../lib/fetchModelData";
 
-function UserComments() {
+function UserComments({ users }) {
   const { userId } = useParams();
-  const users = useOutletContext();
   const user = users?.find((item) => item._id === userId);
   const { data: comments, error } = useModel("/user/" + userId + "/comments");
 
@@ -29,7 +28,7 @@ function UserComments() {
             sx={{ gap: 2 }}
           >
             <img
-              src={API_URL + "/images/" + encodeURIComponent(comment.file_name)}
+              src={getImageUrl(comment.file_name)}
               alt=""
               width="72"
               height="54"
