@@ -1,46 +1,70 @@
-import React from "react";
-import { Chip, List, ListItem, ListItemButton, ListItemText, Typography } from "@mui/material";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { useModel } from "../../lib/fetchModelData";
+import { API_URL } from "../../lib/fetchModelData";
+import "./styles.css";
 
 function UserList({ users, error }) {
-  const { data: counts, error: countsError } = useModel("/user/list/counts");
+  const [counts, setCounts] = useState(null);
+  const [countsError, setCountsError] = useState("");
+
+  useEffect(() => {
+    async function loadCounts() {
+      try {
+        const token = localStorage.getItem("photo-sharing-token");
+        const response = await fetch(API_URL + "/user/list/counts", {
+          headers: {
+            Authorization: "Bearer " + token,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Khong the tai so luong anh va binh luan");
+        }
+
+        const countData = await response.json();
+        setCounts(countData);
+      } catch (requestError) {
+        setCountsError(requestError.message);
+      }
+    }
+
+    loadCounts();
+  }, []);
 
   return (
     <div>
-      <Typography variant="h6">Users</Typography>
-      {error && <Typography>{error}</Typography>}
-      {!users && !error && <Typography>Loading users...</Typography>}
-      {users && countsError && <Typography>Could not load counts.</Typography>}
-      <List>
-        {users?.map((user) => {
+      <h3>Users</h3>
+
+      {error && <p>{error}</p>}
+      {!users && !error && <p>Loading users...</p>}
+      {users && countsError && <p>{countsError}</p>}
+
+      <div>
+        {users && users.map(function (user) {
           const name = user.first_name + " " + user.last_name;
-          const photoCount = counts?.photoCounts[user._id] || 0;
-          const commentCount = counts?.commentCounts[user._id] || 0;
+          const photoCount = counts ? counts.photoCounts[user._id] || 0 : 0;
+          const commentCount = counts ? counts.commentCounts[user._id] || 0 : 0;
+
           return (
-            <ListItem key={user._id} disablePadding divider sx={{ gap: 0.5 }}>
-              <ListItemButton component={Link} to={"/users/" + user._id}>
-                <ListItemText primary={name} />
-              </ListItemButton>
-              {counts && (
-                <>
-                  <Chip label={photoCount} title={photoCount + " photos"} color="success" size="small" />
-                  <Chip
-                    component={Link}
-                    to={"/comments/" + user._id}
-                    label={commentCount}
-                    aria-label={commentCount + " comments by " + name}
-                    color="error"
-                    size="small"
-                    clickable
-                  />
-                </>
-              )}
-            </ListItem>
+            <div className="user-row" key={user._id}>
+              <Link to={"/users/" + user._id}>{name}</Link>
+              <div className="user-counts">
+                <span className="count-bubble photo-count" title={photoCount + " photos"}>
+                  {photoCount}
+                </span>
+                <Link
+                  className="count-bubble comment-count"
+                  to={"/comments/" + user._id}
+                  aria-label={commentCount + " comments by " + name}
+                >
+                  {commentCount}
+                </Link>
+              </div>
+            </div>
           );
         })}
-      </List>
+      </div>
     </div>
   );
 }

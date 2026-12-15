@@ -2,7 +2,15 @@
   margin-top: 70px;
 }
 
-.main-grid-item {
-  height: calc(100vh - 85px);
-  padding: 10px;
+.main-content-layout {
+  display: flex;
+  gap: 16px;
+}
+
+.user-list-column {
+  width: 25%;
+}
+
+.page-content-column {
+  flex: 1;
 }

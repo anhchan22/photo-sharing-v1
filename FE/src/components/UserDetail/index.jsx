@@ -1,26 +1,53 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Typography } from "@mui/material";
 
-import { useModel } from "../../lib/fetchModelData";
+import { API_URL } from "../../lib/fetchModelData";
 
 function UserDetail() {
   const { userId } = useParams();
-  const { data: user, error } = useModel("/user/" + userId);
+  const [user, setUser] = useState(null);
+  const [error, setError] = useState("");
 
-  if (error || !user) {
-    return <Typography>{error || "Loading user..."}</Typography>;
+  useEffect(() => {
+    async function loadUser() {
+      try {
+        const token = localStorage.getItem("photo-sharing-token");
+        const response = await fetch(API_URL + "/user/" + userId, {
+          headers: {
+            Authorization: "Bearer " + token,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Khong the tai thong tin nguoi dung");
+        }
+
+        const userData = await response.json();
+        setUser(userData);
+        setError("");
+      } catch (requestError) {
+        setError(requestError.message);
+      }
+    }
+
+    loadUser();
+  }, [userId]);
+
+  if (error) {
+    return <p>{error}</p>;
+  }
+
+  if (!user) {
+    return <p>Loading user...</p>;
   }
 
   return (
     <div>
-      <Typography variant="h5">
-        {user.first_name} {user.last_name}
-      </Typography>
+      <h2>{user.first_name} {user.last_name}</h2>
       <p>Location: {user.location}</p>
       <p>Occupation: {user.occupation}</p>
       <p>Description: {user.description}</p>
-      <Link to={`/photos/${user._id}`}>View photos</Link>
+      <Link to={"/photos/" + user._id}>View photos</Link>
     </div>
   );
 }

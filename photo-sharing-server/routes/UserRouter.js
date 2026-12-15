@@ -66,11 +66,21 @@ router.get("/list/counts", verifyToken, async function (req, res) {
 
   for (const photo of photos) {
     const ownerId = photo.user_id;
-    photoCounts[ownerId] = (photoCounts[ownerId] || 0) + 1;
 
-    for (const comment of photo.comments || []) {
-      const authorId = comment.user_id;
-      commentCounts[authorId] = (commentCounts[authorId] || 0) + 1;
+    if (photoCounts[ownerId] === undefined) {
+      photoCounts[ownerId] = 0;
+    }
+    photoCounts[ownerId] = photoCounts[ownerId] + 1;
+
+    if (photo.comments) {
+      for (const comment of photo.comments) {
+        const authorId = comment.user_id;
+
+        if (commentCounts[authorId] === undefined) {
+          commentCounts[authorId] = 0;
+        }
+        commentCounts[authorId] = commentCounts[authorId] + 1;
+      }
     }
   }
 

@@ -1,101 +1,151 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Typography } from "@mui/material";
 
-import { getImageUrl, sendRequest, useModel } from "../../lib/fetchModelData";
+import { API_URL, getImageUrl } from "../../lib/fetchModelData";
 
 function formatDate(date) {
   return new Date(date).toLocaleString();
 }
 
-function UserPhotos({ currentUser, users }) {
+async function fetchPhotos(userId) {
+  const token = localStorage.getItem("photo-sharing-token");
+  const response = await fetch(`${API_URL}/photosOfUser/${userId}`, {
+    headers: {
+      Authorization: "Bearer " + token,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error("Khong the tai anh");
+  }
+
+  return response.json();
+}
+
+function UserPhotos({ users = [] }) {
   const { userId } = useParams();
   const { hash } = useLocation();
-  const user = users?.find((item) => item._id === userId);
-  const { data: photos, error } = useModel("/photosOfUser/" + userId);
-  const [visiblePhotos, setVisiblePhotos] = useState(null);
-  const [newComments, setNewComments] = useState({});
+  const [photos, setPhotos] = useState(null);
+  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  let user = null;
+  for (const item of users) {
+    if (item._id === userId) {
+      user = item;
+    }
+  }
+
   useEffect(() => {
-    if (photos) setVisiblePhotos(photos);
-  }, [photos]);
+    async function loadPhotos() {
+      try {
+        const photoList = await fetchPhotos(userId);
+        setPhotos(photoList);
+        setError("");
+      } catch (requestError) {
+        setError(requestError.message);
+      }
+    }
+
+    loadPhotos();
+  }, [userId]);
 
   useEffect(() => {
     if (photos && hash) {
-      document.getElementById(hash.slice(1))?.scrollIntoView();
+      const photoElement = document.getElementById(hash.slice(1));
+      if (photoElement) {
+        photoElement.scrollIntoView();
+      }
     }
   }, [photos, hash]);
 
-  if (error || !photos) {
-    return <Typography>{error || "Loading photos..."}</Typography>;
+  async function addComment(event, photo) {
+    event.preventDefault();
+    setMessage("");
+    const form = event.currentTarget;
+    const commentText = form.elements.comment.value;
+
+    try {
+      const token = localStorage.getItem("photo-sharing-token");
+      const response = await fetch(`${API_URL}/commentsOfPhoto/${photo._id}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({ comment: commentText }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const photoList = await fetchPhotos(userId);
+      setPhotos(photoList);
+      form.reset();
+    } catch (requestError) {
+      setMessage(requestError.message);
+    }
+  }
+
+  if (error) {
+    return <p>{error}</p>;
+  }
+
+  if (!photos) {
+    return <p>Loading photos...</p>;
   }
 
   return (
     <div>
-      <Typography variant="h5">
+      <h2>
         {user ? "Photos of " + user.first_name + " " + user.last_name : "Photos"}
-      </Typography>
-      {message && <p role="status">{message}</p>}
-      {visiblePhotos?.map((photo) => (
-        <div key={photo._id} id={"photo-" + photo._id}>
-          <img
-            src={getImageUrl(photo.file_name)}
-            alt={photo.file_name}
-            style={{ maxWidth: "100%", marginTop: 16 }}
-          />
-          <p>Added: {formatDate(photo.date_time)}</p>
-          <Typography variant="h6">Comments</Typography>
-          {photo.comments && photo.comments.length > 0 ? (
-            photo.comments.map((comment) => (
-              <div key={comment._id}>
-                <p>{formatDate(comment.date_time)}</p>
-                <p>
-                  {comment.user ? (
+      </h2>
+
+      {message && <p>{message}</p>}
+
+      {photos.map(function (photo) {
+        return (
+          <div key={photo._id} id={"photo-" + photo._id}>
+            <img
+              src={getImageUrl(photo.file_name)}
+              alt={photo.file_name}
+              style={{ maxWidth: "100%", marginTop: "16px" }}
+            />
+
+            <p>Added: {formatDate(photo.date_time)}</p>
+            <h3>Comments</h3>
+
+            {photo.comments.length === 0 && <p>No comments.</p>}
+
+            {photo.comments.map(function (comment) {
+              return (
+                <div key={comment._id}>
+                  <p>{formatDate(comment.date_time)}</p>
+                  <p>
                     <Link to={"/users/" + comment.user._id}>
                       {comment.user.first_name} {comment.user.last_name}
                     </Link>
-                  ) : "Unknown user"}
-                  : {comment.comment}
-                </p>
-              </div>
-            ))
-          ) : (
-            <p>No comments.</p>
-          )}
-          <form onSubmit={async (event) => {
-            event.preventDefault();
-            const commentText = newComments[photo._id] || "";
-            try {
-              const response = await sendRequest("/commentsOfPhoto/" + photo._id, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ comment: commentText }),
-              });
-              const savedComment = await response.json();
-              const comment = {
-                ...savedComment,
-                user: { _id: currentUser._id, first_name: currentUser.first_name, last_name: currentUser.last_name },
-              };
-              setVisiblePhotos(visiblePhotos.map((item) => item._id === photo._id
-                ? { ...item, comments: [...item.comments, comment] }
-                : item));
-              setNewComments({ ...newComments, [photo._id]: "" });
-              setMessage("");
-            } catch (requestError) {
-              setMessage(requestError.message);
-            }
-          }}>
-            <input
-              aria-label="Write a comment"
-              value={newComments[photo._id] || ""}
-              onChange={(event) => setNewComments({ ...newComments, [photo._id]: event.target.value })}
-            />
-            <button type="submit">Add comment</button>
-          </form>
-          <hr />
-        </div>
-      ))}
+                    : {comment.comment}
+                  </p>
+                </div>
+              );
+            })}
+
+            <form onSubmit={function (event) { addComment(event, photo); }}>
+              <input
+                aria-label="Write a comment"
+                name="comment"
+                required
+              />
+              <button type="submit">Add comment</button>
+            </form>
+
+            <hr />
+          </div>
+        );
+      })}
+
       {photos.length === 0 && <p>This user has no photos.</p>}
     </div>
   );
